@@ -89,7 +89,7 @@ def point(snapshot):
         site=p['platform']+'/'+p['id']
         if not p.get('fansTime') and isinstance(p.get('fans'),int):
             values[site]=p['fans']
-        if isinstance(p.get('listeners'),int):
+        if not p.get('fansTime') and isinstance(p.get('listeners'),int):
             values[site]=p['listeners']
         if not p.get('tracksTime'):
             for t in p.get('tracks',[]):

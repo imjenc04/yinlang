@@ -143,7 +143,10 @@ function attach(a, snapshot) {
     for(const w of p.releases || []) {
       if(!w.name || !safeURL(w.url) || !/^\d{4}-\d\d-\d\d$/.test(w.date)) continue;
       const key=catalog.compact(w.name)+'|'+w.date;
-      if(!releases.has(key)) releases.set(key,{...w,links:[],sourceId:releaseSource});
+      const recordSource=w.observedAt && w.observedAt!==p.fetchedAt
+        ? source('-album-'+w.albumId,'上次发行记录',w.url,'沿用上次核对的专辑资料。',w.observedAt)
+        : releaseSource;
+      if(!releases.has(key)) releases.set(key,{...w,links:[],sourceId:recordSource});
       for(const field of ['cover','credits','genre'])if(!releases.get(key)[field])releases.get(key)[field]=w[field];
       const row=releases.get(key);
       if(!row.links.some(l=>l.platform===p.platform)) row.links.push({platform:p.platform,url:w.url});

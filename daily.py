@@ -3,8 +3,9 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+from urllib.parse import urlencode
 
-from artist_lookup import CN, lookup, read
+from artist_lookup import CN, NET, album_rows, lookup, read
 from background import preserve
 from music_data import refresh_music, read_cache
 from official import official, merge_news
@@ -36,6 +37,20 @@ def validate(rows):
             raise ValueError('未取得有效作品')
 
 
+def supplement_albums(profile, prior, name, stamp):
+    # Search is ranked by relevance. Don't erase unconfirmed catalog records.
+    query = urlencode(dict(s=name, type=10, limit=50, offset=0))
+    results = read('https://music.163.com/api/search/get?' + query)['result']['albums']
+    hits = album_rows(a for a in results if str((a.get('artist') or {}).get('id')) == profile['id'])
+    if not hits:
+        return
+    merged = {r['albumId']: dict(r, observedAt=r.get('observedAt') or prior.get('releaseTime')
+                                or prior['fetchedAt']) for r in prior['releases']}
+    merged.update({r['albumId']: dict(r, observedAt=stamp) for r in hits})
+    profile['releases'] = sorted(merged.values(), key=lambda r: r['date'], reverse=True)[:12]
+    profile['albumSearch'] = True
+
+
 def refresh_one(old):
     name = old['name']
     known = HOMES[name]
@@ -52,6 +67,14 @@ def refresh_one(old):
             for field in ('fans', 'listeners', 'comments'):
                 if type(p.get(field)) is not int or p[field] < 0:
                     p.pop(field, None)
+            if p['platform'] == NET and not p.get('releases'):
+                prior = next(x for x in old['profiles'] if x['platform'] == NET)
+                try:
+                    supplement_albums(p, prior, name, result['fetchedAt'])
+                except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+                    pass
+                if p.get('albumSearch'):
+                    result['notes'].append('网易云发行目录由已核对署名的专辑搜索与历史记录补充')
             valid.append(p)
         if not valid or result['name'] != name:
             raise ValueError('未取得可核对的音乐数据')
@@ -92,6 +115,10 @@ def collect(previous):
         success += bool(sites)
         sources = (fresh.get('official') or {}).get('sources', [])
         feeds = sum(bool(s.get('ok')) for s in sources) if fresh.get('official') != old.get('official') else 0
+        if any(p.get('releaseTime') or p.get('hotTime') or p.get('fansTime') or
+               p.get('tracksTime') or p.get('commentsTime') or p['fetchedAt'] != fresh['fetchedAt']
+               for p in fresh['profiles']):
+            print(f'::warning::{name} 部分字段沿用之前的记录')
         line = f"{name} | {'、'.join(sites) or '沿用上次记录'} | {feeds}/{len(sources)}"
         print(line, flush=True)
         summary.append(line)

@@ -247,7 +247,7 @@ const insights=(()=>{
     $('#artist-sub').textContent=[ap?.genre||a.tagline,profiles(a).length?profiles(a).length+' 个音乐平台':''].filter(Boolean).join('  /  ');
     $('#hero-photo').onclick=()=>portraits.open(a);
     overview(a);performance(a);audience(a);comparison(a);impact(a);
-    $('#source-content').insertAdjacentHTML('afterbegin',heading('音乐平台与统计口径')+note('所有时间以北京时间为准。自动更新每 6 小时尝试一次，平台可能延迟。变化值只使用目标时刻前后 7 小时内最近一次成功记录。粉丝数不跨平台相加。')+
+    $('#source-content').insertAdjacentHTML('afterbegin',heading('音乐平台与统计口径')+note('所有时间以北京时间为准。'+(catalog.isPages?'预设艺人每天检查一次，未取得的数据沿用上次记录。':'本机服务每 6 小时检查音乐资料，平台可能延迟。')+'变化值只使用目标时刻前后 7 小时内最近一次成功记录。粉丝数不跨平台相加。')+
       (a.profileNote?note(a.profileNote):'')+(a.profileSummary?'<details><summary>艺人简介</summary>'+note(a.profileSummary)+'</details>':''));
     if(last!==a.id&& !matchMedia('(prefers-reduced-motion: reduce)').matches){
       for(const el of document.querySelectorAll('.hero-avatar, #artist-title, #metrics .value'))el.animate?.([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:360,easing:'ease-out'});

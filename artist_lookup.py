@@ -136,8 +136,12 @@ def net_releases(ident):
     raw = read('https://music.163.com/api/artist/albums/' + ident + '?offset=0&limit=12')
     if str(raw['artist']['id']) != ident:
         return []
+    return album_rows(raw.get('hotAlbums', []))
+
+
+def album_rows(albums):
     rows = []
-    for a in raw.get('hotAlbums', []):
+    for a in albums:
         if not a.get('publishTime') or not a.get('name'):
             continue
         day = datetime.fromtimestamp(a['publishTime'] / 1000, CN).date().isoformat()
