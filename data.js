@@ -395,16 +395,6 @@ window.YINLANG_DATA = {
   "events": [
     {
       "artistId": "ouyang",
-      "title": "成都音乐会",
-      "city": "成都",
-      "date": null,
-      "venue": null,
-      "status": "unannounced",
-      "note": "用户提供的行程线索，待正式官宣。",
-      "sourceLabel": "用户提供"
-    },
-    {
-      "artistId": "ouyang",
       "title": "Playlist 嘉年华演唱会 · 广州站",
       "city": "广州",
       "date": "2026-09-12",

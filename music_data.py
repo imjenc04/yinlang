@@ -2,22 +2,20 @@
 from pathlib import Path
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
-import html, json, re, threading, time
+import html, json, re, threading
 ROOT=Path(__file__).resolve().parent
 CHART_URL='https://m.kuwo.cn/newh5app/ranklist_detail/154'
 SALES_URL='https://i2.y.qq.com/n3/m/digitalbum/pages/sale/index.html?mid=000S79v91L2U6W'
 LOCK=threading.Lock()
-TTL=900
-checked=-TTL
 
-def chart_metrics(raw, stamp):
+def chart_metrics(raw, stamp, roster=None):
     # Read visible ranking rows, not embedded executable scripts or hidden APIs.
     dates=re.findall(r'(\d{4}-\d{2}-\d{2})\s*更新',raw)
     if not dates: raise ValueError('榜单更新时间缺失')
     rows=re.findall(r'class="number(?:Top)?[^\"]*"[^>]*>(\d+)</div>\s*<div[^>]*>\s*<div class="wordBody_title[^\"]*"[^>]*>(.*?)</div>.*?<span class="small wordType"[^>]*>(.*?)</span>',raw,re.S)
     if len(rows)!=20: raise ValueError('榜单可见行结构变化')
     sources=[];metrics=[]
-    for ident,name in [('leehom','王力宏'),('chace','Chace'),('ouyang','欧阳娜娜'),('shanyi','单依纯'),('jay','周杰伦'),('ding','丁世光')]:
+    for ident,name in roster or [('leehom','王力宏'),('chace','Chace'),('ouyang','欧阳娜娜'),('shanyi','单依纯'),('jay','周杰伦'),('ding','丁世光')]:
         sid='kuwo-154-'+ident+'-'+re.sub(r'\D','',stamp)
         matching=[]
         for rank,title,credit in rows:
@@ -43,25 +41,23 @@ def read_cache():
     try: return json.loads((ROOT/'music-data.json').read_text())
     except (OSError,ValueError): return {'sources':[],'metrics':[]}
 
-def write_cache(data):
-    for name,content in [('music-data.json',json.dumps(data,ensure_ascii=False)),('music-data.js','window.YINLANG_MUSIC = '+json.dumps(data,ensure_ascii=False)+';')]:
-        temp=ROOT/(name+'.tmp');temp.write_text(content);temp.replace(ROOT/name)
-
-def refresh_music():
-    global checked
+def refresh_music(roster=None, previous=None):
+    # Keep personal rosters and the current chart out of the published source files.
     with LOCK:
-        result=read_cache()
-        if time.monotonic()-checked<TTL: return result
-        errors=[];stamp=datetime.now(timezone.utc).isoformat()
-        for url,parser in [(CHART_URL,chart_metrics),(SALES_URL,sales_metrics)]:
+        result = dict(previous or read_cache())
+        errors = []
+        stamp = datetime.now(timezone.utc).isoformat()
+        for url, parser, platform in [(CHART_URL, chart_metrics, '酷我音乐'), (SALES_URL, sales_metrics, 'QQ音乐')]:
             try:
-                request=Request(url,headers={'User-Agent':'YinlangMusicDashboard/1.0'})
-                with urlopen(request,timeout=8) as response: raw=response.read(2000000).decode('utf-8')
-                sources,metrics=parser(raw,stamp)
-                # Keep historical snapshots; failed reads never erase successful records.
-                result['sources'].extend(sources);result['metrics'].extend(metrics)
-            except Exception: errors.append('酷我综艺榜' if url==CHART_URL else 'QQ音乐数字销量')
-        result['sources']=result['sources'][-400:];ids={s['id'] for s in result['sources']}
-        result['metrics']=[m for m in result['metrics'] if m['sourceId'] in ids]
-        result['error']='、'.join(errors)+'暂未更新' if errors else ''
-        checked=time.monotonic();write_cache(result);return result
+                req = Request(url, headers={'User-Agent':'YinlangMusicDashboard/1.0'})
+                with urlopen(req, timeout=8) as response:
+                    raw = response.read(2_000_000).decode('utf-8')
+                sources, metrics = parser(raw, stamp, roster) if parser is chart_metrics else parser(raw, stamp)
+                result['sources'] = [r for r in result.get('sources',[]) if r['platform'] != platform] + sources
+                result['metrics'] = [r for r in result.get('metrics',[]) if r['platform'] != platform] + metrics
+                result['chartTime' if parser is chart_metrics else 'salesTime'] = stamp
+            except Exception:
+                errors.append(platform)
+        result['error'] = '、'.join(errors)+'暂未更新' if errors else ''
+        result['checkedAt'] = stamp
+        return result
