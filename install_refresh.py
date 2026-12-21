@@ -12,6 +12,7 @@ AGENT = Path.home() / 'Library' / 'LaunchAgents' / (LABEL + '.plist')
 ROOT = Path(__file__).resolve().parent
 DOMAIN = 'gui/' + str(os.getuid())
 FILES = ('server.py','artist_lookup.py','analysis_data.py','official.py','platforms.py','public_search.py','background.py','music_data.py',
+         'screenshots/yinlang.png','screenshots/yinlang.svg',
          'index.html','style.css','design.css','insights.js','portraits.js','news.js','app.js','catalog.js','auto-refresh.js','offline.js',
          'data.js','music-data.js','music-data.json')
 
@@ -19,6 +20,7 @@ FILES = ('server.py','artist_lookup.py','analysis_data.py','official.py','platfo
 def install():
     APP.mkdir(mode=0o700, parents=True, exist_ok=True)
     AGENT.parent.mkdir(exist_ok=True)
+    (APP / 'screenshots').mkdir(exist_ok=True)
     for name in FILES:
         shutil.copy2(ROOT / name, APP / name)
     photos = APP / 'screenshots' / 'avatars'

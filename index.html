@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>音浪 — 艺人数据看板</title><link rel="stylesheet" href="style.css?v=0d220059114f"><link rel="stylesheet" href="design.css?v=13efce336f49"></head>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>音浪 — 艺人数据看板</title>
+<link rel="icon" type="image/png" sizes="64x64" href="screenshots/yinlang.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="screenshots/yinlang.svg">
+<link rel="stylesheet" href="style.css?v=0d220059114f"><link rel="stylesheet" href="design.css?v=13efce336f49"></head>
 <body><header><a class="brand" href="#">音浪<span>•</span>增长站</a><span class="header-note">ARTIST INTELLIGENCE</span><button id="manage">数据来源 ↗</button></header>
 <div class="layout"><aside><div class="aside-title"><h2>我的艺人</h2><span id="count"></span></div><label class="search"><span>⌕</span><input id="search" type="search" placeholder="搜索已添加的艺人" aria-label="搜索已添加的艺人"></label><button class="add" id="add">＋ 添加艺人</button><div id="artists"></div><p class="aside-note">自由添加，持续关注。<br>艺人资料保存在当前浏览器。<br><span id="service-mode"></span></p></aside>
 <main><section class="hero"><div class="artist-heading"><button id="hero-photo" aria-label="放大艺人照片"></button><div><span class="hero-label">ARTIST SPOTLIGHT</span><h1 id="artist-title"></h1><p id="artist-sub"></p><small id="photo-note"></small></div></div><div class="hero-actions"><span class="badge" id="connection">艺人看板</span><button id="refresh-public">更新数据</button><button id="show-sources">查看来源</button><button id="delete-artist" class="danger">删除艺人</button></div></section>
