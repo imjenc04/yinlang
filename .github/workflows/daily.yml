@@ -1,0 +1,47 @@
+name: 每日更新九位艺人
+on:
+  schedule:
+    # 08:17 Asia/Shanghai
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/daily.yml'
+      - 'daily.py'
+
+permissions:
+  contents: write
+concurrency:
+  group: yinlang-daily
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: 读取上次成功的公开快照
+        run: |
+          git ls-remote --heads origin refs/heads/daily-data > "$RUNNER_TEMP/refs"
+          if test -s "$RUNNER_TEMP/refs"; then
+            git fetch --depth=1 origin refs/heads/daily-data:refs/remotes/origin/daily-data
+            git show origin/daily-data:daily.json > previous.json
+          fi
+      - name: 核对平台账号并采集数据
+        run: python3 -B daily.py
+      - name: 仅发布公开数据到独立分支
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse --verify --quiet refs/remotes/origin/daily-data; then
+            git switch -c daily-data origin/daily-data
+          else
+            git switch --orphan daily-data
+          fi
+          mv next.json daily.json
+          git add -- daily.json
+          git commit -m "更新九位预设艺人的公开数据"
+          git push origin HEAD:refs/heads/daily-data

@@ -216,7 +216,7 @@ def exact(rows, name):
     return matches[0] if len(matches) == 1 else None
 
 
-def lookup(name='', url='', known=None):
+def lookup(name='', url='', known=None, *, research=True):
     known = dict(known or {})
     name = clean(name)
     if not url and (not name or len(name) > 100 or '://' in name):
@@ -299,7 +299,9 @@ def lookup(name='', url='', known=None):
         if alias:
             aliases.append(alias[1])
     stage = aliases[0] if aliases and not name.isascii() else name
-    tasks = {'concerts': (songkick, stage), 'research': (search_public_web, name)}
+    tasks = {'concerts': (songkick, stage)}
+    if research:
+        tasks['research'] = (search_public_web, name)
     ref = mapping({k:p['id'] for k,p in profiles.items()})
     titles={norm(t['name']) for p in profiles.values() for t in p['hot']+p['releases']}
     for site,fn,detect,idx in [(SP,spotify,discover_spotify,3),(AM,apple,discover_apple,4)]:
